@@ -86,10 +86,18 @@ class Evm:
         self.pacer = Pacer(per_minute)
 
     def nonce_and_code(self, addr):
-        self.pacer.take(2)
-        out = _post(EVM_URL, [
-            {"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionCount", "params": [addr, "latest"]},
-            {"jsonrpc": "2.0", "id": 2, "method": "eth_getCode", "params": [addr, "latest"]},
-        ])
+        return self.batch([addr])[addr]
+
+    def batch(self, addrs):
+        """Up to 10 addresses per HTTP request (the node allows 20 calls per batch)."""
+        assert len(addrs) <= 10
+        self.pacer.take(1)
+        calls = []
+        for i, a in enumerate(addrs):
+            calls.append({"jsonrpc": "2.0", "id": 2 * i, "method": "eth_getTransactionCount", "params": [a, "latest"]})
+            calls.append({"jsonrpc": "2.0", "id": 2 * i + 1, "method": "eth_getCode", "params": [a, "latest"]})
+        out = _post(EVM_URL, calls)
+        if isinstance(out, dict):
+            raise RuntimeError(out.get("error"))
         by = {o["id"]: o.get("result") for o in out}
-        return int(by[1], 16), by[2]
+        return {a: (int(by[2 * i], 16), by[2 * i + 1]) for i, a in enumerate(addrs)}
