@@ -190,7 +190,7 @@ def d_roadmap():
     body = ""
     # research lane
     c, x = dot(dt.date(2026, 8, 21), 124); body += drop(x, 124, 90) + c; notes += note(x - 4, 72, ["Google: under 500,000 physical qubits", "could break secp256k1 (estimate)"])
-    c, x = dot(dt.date(2026, 10, 27), 124); body += drop(x, 124, 156) + c; notes += note(x - 4, 172, ["NIST IR 8547 final: ECDSA deprecated", "after 2030, disallowed after 2035"])
+    c, x = dot(dt.date(2026, 10, 27), 124); body += drop(x, 124, 156) + c; notes += note(x - 4, 172, ["NIST IR 8547 final: ECDSA", "deprecated after 2030,", "disallowed after 2035"])
     # hyperliquid lane
     c, x = dot(dt.date(2026, 12, 4), 244, True); body += drop(x, 244, 274) + c; notes += note(x - 4, 290, ["4 Dec 2026: post-quantum", "is a top priority"])
     xa, xb = X(dt.date(2027, 1, 1)), X(dt.date(2027, 3, 31))
