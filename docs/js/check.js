@@ -40,12 +40,12 @@
       { jsonrpc: "2.0", id: 2, method: "eth_getCode", params: [a, "latest"] }]);
     Promise.all([
       info("clearinghouseState", { user: a }), info("extraAgents", { user: a }), info("userToMultiSigSigners", { user: a }),
-      info("userRateLimit", { user: a }), info("userNonFundingLedgerUpdates", { user: a, startTime: 0 }), info("userRole", { user: a }), evmReq,
+      info("userRateLimit", { user: a }), info("userNonFundingLedgerUpdates", { user: a, startTime: 0 }), info("userRole", { user: a }), evmReq, info("userFills", { user: a }),
     ]).then(function (r) {
       var st = QX.perpSummary(r[0]), agents = r[1] || [], ms = r[2], rl = r[3], led = QX.ledgerEvidence(a, r[4] || []), role = (r[5] || {}).role;
       var evm = {}; r[6].forEach(function (o) { evm[o.id] = o.result; });
       var nonce = parseInt(evm[1], 16) || 0, code = evm[2];
-      var traded = parseFloat(rl.cumVlm) > 0 || st.positions > 0;
+      var fills = r[7] || [], traded = parseFloat(rl.cumVlm) > 0 || st.positions > 0 || fills.length > 0;
       var c = QX.classify({ role: role, agents: agents, multisig: ms, evm_nonce: nonce, evm_code: code, ledger_signed: led.signed, traded: traded, oi: st.oi });
       out.replaceChildren();
       out.appendChild(el("h3", HEAD[c.exposure + ":" + c.confidence] || c.exposure));
@@ -56,6 +56,7 @@
       row("Perp account value", usd(st.value) + " (main perp dex only)");
       row("Open interest", usd(st.oi) + " across " + st.positions + " position(s)");
       row("All-time volume", usd(parseFloat(rl.cumVlm)));
+      row("Recent fills read", String(fills.length) + " (spot and perp, most recent 2,000 at most)");
       row("HyperEVM transactions", String(nonce));
       row("Signed ledger actions", String(led.signed) + (led.other.length ? " (unclassified types: " + led.other.join(", ") + ")" : ""));
       row("Role", role || "unknown");

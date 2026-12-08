@@ -38,6 +38,16 @@ res["none_shown_large"] = sorted(
     [{"tier": r["tier"], "value": r["value"], "ledger_n": r.get("ledger_n"), "ledger_signed": r.get("ledger_signed"), "evm_nonce": r.get("evm_nonce"),
       "short": r["address"][:6] + "…" + r["address"][-4:]} for r in recs if r["exposure"] == "none_shown" and r["value"] >= 100_000],
     key=lambda x: -x["value"])[:40]
+# accounts with no trading history: the ones where "has it ever signed?" is an open question
+nh = [r for r in recs if not r["traded"]]
+def _v(xs): return sum(r["value"] for r in xs)
+nh_ledger = [r for r in nh if "signed_ledger_action" in r["evidence"] and "hyperevm_tx" not in r["evidence"]]
+nh_evm = [r for r in nh if "hyperevm_tx" in r["evidence"]]
+res["no_history"] = {"wallets": len(nh), "value": _v(nh),
+    "signed_ledger_only": len(nh_ledger), "signed_ledger_only_value": _v(nh_ledger),
+    "hyperevm_signed": len(nh_evm), "hyperevm_signed_value": _v(nh_evm),
+    "not_a_key": sum(1 for r in nh if r["exposure"] == "not_a_key"), "not_a_key_value": _v([r for r in nh if r["exposure"] == "not_a_key"]),
+    "none_shown": sum(1 for r in nh if r["exposure"] == "none_shown"), "none_shown_value": _v([r for r in nh if r["exposure"] == "none_shown"])}
 os.makedirs(os.path.join(root, "data"), exist_ok=True)
 json.dump(res, open(os.path.join(root, "data", "results.json"), "w"), indent=1)
 with open(os.path.join(root, "data", "wallets.csv"), "w", newline="") as f:

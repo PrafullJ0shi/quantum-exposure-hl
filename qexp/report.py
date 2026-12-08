@@ -25,6 +25,7 @@ def build_records(private_dir, lbfile, cohort_csv):
     ev = _jsonl(os.path.join(private_dir, "evidence.jsonl"))
     evm = _jsonl(os.path.join(private_dir, "evm.jsonl"))
     led = _jsonl(os.path.join(private_dir, "ledger.jsonl"))
+    fil = _jsonl(os.path.join(private_dir, "fills.jsonl"))
     recs = []
     for row in csv.DictReader(open(cohort_csv)):
         a = row["address"]
@@ -51,6 +52,11 @@ def build_records(private_dir, lbfile, cohort_csv):
         if g:
             s, p, other = ledger_evidence(a, g["updates"])
             r["ledger_signed"], r["ledger_passive"], r["ledger_n"] = s, p, len(g["updates"])
+        f = fil.get(a)
+        if f:
+            r["fills_n"] = f["n_fills"]
+            if f["n_fills"] > 0:
+                r["traded"] = True   # any fill, spot included, needs a signed order
         r.update(classify(r))
         r["has_evidence_pass"] = e is not None
         recs.append(r)

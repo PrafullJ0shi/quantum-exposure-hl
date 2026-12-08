@@ -119,13 +119,13 @@ control_table = (f'<table><caption>How the cohort is controlled, from the agent 
 # none-shown list (short addresses, large accounts)
 ns = R.get("none_shown_large", [])
 ns_rows = "".join(f'<tr><td>{e(r["short"])}</td><td>{e(TIERSHORT.get(r["tier"], r["tier"]))}</td><td>{usd(r["value"])}</td><td>{"-" if r.get("ledger_n") is None else n(r["ledger_n"])}</td><td>{"-" if r.get("evm_nonce") is None else n(r["evm_nonce"])}</td></tr>' for r in ns[:12])
-ns_table = (f'<table><caption>The twelve largest accounts where no signature was found.</caption><thead><tr><th>Address</th><th>Tier</th><th>Value</th><th>Ledger entries read</th><th>HyperEVM txs</th></tr></thead><tbody>{ns_rows}</tbody></table>') if ns_rows else ""
+ns_table = (f'<table><caption>The largest accounts where no signature was found (up to twelve).</caption><thead><tr><th>Address</th><th>Tier</th><th>Value</th><th>Ledger entries read</th><th>HyperEVM txs</th></tr></thead><tbody>{ns_rows}</tbody></table>') if ns_rows else ""
 
 srcs = "".join(f'<li id="{e(s["id"])}"><span class="id">{e(s["id"])}</span>{e(s["publisher"])}: <a href="{e(s["url"])}">{e(s["title"])}</a>. {e(s["supports"])} <span class="note">Read {e(s["read"])}.</span></li>' for s in S)
 
 top10 = R["concentration"]["top10_oi_share"]; top50 = R["concentration"]["top50_oi_share"]
 share_v = R["share_of_venue_gross_notional"]
-whales_none = T["whales"]["none_shown_wallets"]; whales_n = T["whales"]["wallets"]
+NH = R["no_history"]
 
 page = f'''<!doctype html>
 <html lang="en">
@@ -149,7 +149,7 @@ page = f'''<!doctype html>
 <li><a href="#how"><span class="n">2</span>How a key becomes public</a></li>
 <li><a href="#control"><span class="n">3</span>Who holds the key</a></li>
 <li><a href="#size"><span class="n">4</span>How big the pile is</a></li>
-<li><a href="#unsigned"><span class="n">5</span>Accounts that have not signed</a></li>
+<li><a href="#unsigned"><span class="n">5</span>Accounts that never traded</a></li>
 <li><a href="#roadmap"><span class="n">6</span>The post-quantum plan</a></li>
 <li><a href="#time"><span class="n">7</span>How long there is</a></li>
 <li><a href="#check"><span class="n">8</span>Check an address</a></li>
@@ -160,7 +160,7 @@ page = f'''<!doctype html>
 
 <section id="finding">
 <h2><span class="n">1</span>Almost every account that trades has already exposed its key</h2>
-<p>We read {n(A["wallets"])} public addresses in four tiers: the {n(T["verified"]["wallets"])} wallets our herd screen calls verified traders, {n(T["probable"]["wallets"])} probable traders, the top 500 accounts on Hyperliquid's own leaderboard by 30-day profit, and the 200 largest accounts by value. Together they hold {usd(A["oi"])} in open positions (longs plus shorts), about {pct(A["oi"], 2*V["venue_open_interest_usd"], 0)} of everything open on the main perp exchange.</p>
+<p>We read {n(A["wallets"])} public addresses in four tiers: the {n(T["verified"]["wallets"])} wallets our herd screen calls verified traders, {n(T["probable"]["wallets"])} probable traders, the top 500 accounts on Hyperliquid's own leaderboard by 30-day profit, and the 200 largest accounts by value. Each address is counted once, in the first tier it appears in, so the last two tiers hold {n(T["leaderboard"]["wallets"])} and {n(T["whales"]["wallets"])} wallets. Together they hold {usd(A["oi"])} in open positions (longs plus shorts), about {pct(A["oi"], 2*V["venue_open_interest_usd"], 0)} of everything open on the main perp exchange.</p>
 <div class="facts">
 <div class="fact"><span class="v acc">{pct(A["exposed_oi"], A["oi"], 1)}</span><span class="k">of cohort open interest ({usd(A["exposed_oi"])}) sits on an exposed key</span></div>
 <div class="fact"><span class="v">{n(A["exposed_wallets"])}</span><span class="k">of {n(A["wallets"])} wallets show a signature, on record or by inference</span></div>
@@ -209,8 +209,10 @@ page = f'''<!doctype html>
 </section>
 
 <section id="unsigned">
-<h2><span class="n">5</span>The exceptions are large accounts that only hold</h2>
-<p>{n(A["none_shown_wallets"])} cohort wallets show no signature. Almost all of them are in the largest-accounts tier: {n(whales_none)} of {n(whales_n)}. They hold {usd(T["whales"]["none_shown_value"])} between them. These are accounts that received tokens, for example through the HYPE genesis or transfers from other accounts, and have never traded. We found no action by them in the ledger and no transaction on HyperEVM. For these accounts the hash still hides the key, so they are the least exposed money on the exchange, until their owners first sign something.</p>
+<h2><span class="n">5</span>Accounts that never traded are the real test, and almost none passed</h2>
+<p>{n(NH["wallets"])} cohort wallets have no trading history: no leaderboard volume and no open position. They hold {usd(NH["value"])}, which is {pct(NH["value"], A["value"], 0)} of the cohort's account value, mostly through the HYPE genesis allocation and transfers. These are the only accounts where "has it ever signed?" is an open question, so we read their ledgers and their HyperEVM history.</p>
+<p>Most had signed. {n(NH["signed_ledger_only"])} ({usd(NH["signed_ledger_only_value"])}) show an action only the account can start, such as staking, a withdrawal or a transfer it sent. Another {n(NH["hyperevm_signed"])} ({usd(NH["hyperevm_signed_value"])}) have sent a HyperEVM transaction. {n(NH["not_a_key"])} ({usd(NH["not_a_key_value"])}) are contracts or vaults, which have no key to expose. Only {n(NH["none_shown"])} ({usd(NH["none_shown_value"])}) shows no signature at all.</p>
+<p>So the hope that a large dormant balance is still hidden behind its hash mostly fails in this cohort. The accounts that qualify are rare, and they are the ones to watch: the first signature they make ends the protection.</p>
 <div class="scroll">{ns_table}</div>
 <p class="note">No signature shown is not proof of safety. The ledger read covers the first pages of each account's history, other chains are out of scope, and the same key may have signed elsewhere (for example on Arbitrum when depositing). See section 9.</p>
 </section>

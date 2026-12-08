@@ -22,11 +22,12 @@ def check(addr):
             break
         start = page[-1]["time"] + 1
     nonce, code = evm.nonce_and_code(a)
+    fills = info.call("userFills", user=a)
     perp, oi, lg, sh, npos = perp_summary(state)
     signed, passive, other = ledger_evidence(a, ledger)
     c = classify({"address": a, "agents": agents, "multisig": multisig, "role": role, "evm_nonce": nonce, "evm_code": code,
-                  "ledger_signed": signed, "traded": float(rl["cumVlm"]) > 0 or npos > 0, "oi": oi})
-    return {"address": a, **c, "perp_account_value": perp, "open_interest": oi, "positions": npos, "all_time_volume": float(rl["cumVlm"]),
+                  "ledger_signed": signed, "traded": float(rl["cumVlm"]) > 0 or npos > 0 or len(fills) > 0, "oi": oi})
+    return {"address": a, **c, "perp_account_value": perp, "open_interest": oi, "positions": npos, "all_time_volume": float(rl["cumVlm"]), "recent_fills": len(fills),
             "agents_now": len(agents or []), "multisig": bool(multisig), "role": role, "hyperevm_txs": nonce,
             "ledger_entries": len(ledger), "ledger_signed": signed, "ledger_unclassified": other}
 
